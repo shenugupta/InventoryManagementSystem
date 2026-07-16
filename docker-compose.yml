@@ -1,0 +1,66 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:14
+    container_name: inventory-postgres
+    environment:
+      POSTGRES_USER: shenugupta
+      POSTGRES_PASSWORD: password
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8"
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - inventory-network
+
+  api-gateway:
+    build:
+      context: ./api-gateway
+    container_name: api-gateway
+    ports:
+      - "3000:3000"
+    depends_on:
+      - auth-service
+      - inventory-service
+    networks:
+      - inventory-network
+    environment:
+      - PORT=3000
+
+  auth-service:
+    build:
+      context: ./services/auth-service
+    container_name: auth-service
+    ports:
+      - "3001:3001"
+    depends_on:
+      - postgres
+    networks:
+      - inventory-network
+    environment:
+      - PORT=3001
+      - DATABASE_URL=postgresql://shenugupta:password@postgres:5432/inventory
+      - JWT_SECRET=inventorysecret
+
+  inventory-service:
+    build:
+      context: ./services/inventory-service
+    container_name: inventory-service
+    ports:
+      - "3002:3002"
+    depends_on:
+      - postgres
+    networks:
+      - inventory-network
+    environment:
+      - PORT=3002
+      - DATABASE_URL=postgresql://shenugupta:password@postgres:5432/inventory_service
+
+volumes:
+  postgres_data:
+
+networks:
+  inventory-network:
+    driver: bridge
